@@ -1,0 +1,24 @@
+Vagrant.configure("2") do |config|
+  config.vm.box = "gusztavvargadr/xubuntu-desktop-2204-lts"
+  config.vm.provider "hyperv" do |hv|
+    hv.memory = 2048
+    hv.cpus = 2
+    hv.vm_integration_services = { guest_service_interface: true }
+  end
+  config.vm.network "public_network", bridge: "Default Switch"
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.provision "shell", inline: <<-SHELL
+    useradd -m -s /bin/bash -G sudo ansible
+    echo "ansible ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/ansible
+    mkdir -p /home/ansible/.ssh
+    echo "#{File.read(File.expand_path('../.ssh/id_ansible.pub', __dir__))}" > /home/ansible/.ssh/authorized_keys
+    chmod 700 /home/ansible/.ssh
+    chmod 600 /home/ansible/.ssh/authorized_keys
+    chown -R ansible:ansible /home/ansible/.ssh
+  SHELL
+
+  config.vm.provision "shell", run: "always", inline: <<-SHELL
+    echo "VM IP: $(hostname -I | awk '{print $1}')"
+  SHELL
+end
